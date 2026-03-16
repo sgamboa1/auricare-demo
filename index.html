@@ -1,1 +1,846 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuriCare — PainScore | Epic</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;font-size:13px;background:#f0f0f0;color:#1a1a1a}
+.epic-topbar{background:#003366;height:36px;display:flex;align-items:center;padding:0 12px;gap:16px}
+.epic-logo{color:#fff;font-size:15px;font-weight:bold;letter-spacing:.5px;border-right:1px solid #335588;padding-right:14px}
+.epic-nav{color:#aac4e0;font-size:12px;cursor:pointer;padding:0 8px;height:36px;display:flex;align-items:center}
+.epic-nav.active{color:#fff;border-bottom:2px solid #66aadd}
+.provider{color:#aac4e0;font-size:11px;margin-left:auto}
+.pt-bar{background:#1a4a7a;padding:5px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #0a2d55;flex-wrap:wrap}
+.pt-name{color:#fff;font-size:15px;font-weight:bold}
+.pt-demo{color:#aac4e0;font-size:12px}
+.pt-flag{font-size:10px;padding:2px 7px;border-radius:2px;font-weight:bold;color:#fff}
+.sync-wrap{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:#88aacc}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#44cc88;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.tabs{background:#e0e8f0;border-bottom:1px solid #b0c4d8;display:flex;flex-wrap:wrap}
+.tab{padding:7px 14px;font-size:12px;color:#335577;cursor:pointer;border-right:1px solid #b0c4d8;border-top:3px solid transparent;background:#d8e4f0;white-space:nowrap}
+.tab:hover{background:#ccd8e8}
+.tab.active{background:#fff;border-top:3px solid #003366;color:#003366;font-weight:bold}
+.pt-row{background:#dce8f4;border-bottom:1px solid #b0c4d8;padding:4px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pp{padding:3px 10px;border:1px solid #99b;border-radius:2px;background:#fff;cursor:pointer;font-size:11px;color:#336;font-family:Arial,sans-serif}
+.pp.active{background:#003366;color:#fff;border-color:#003366}
+.mode-bar{padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mode-bar.acute{background:#fff0ee;border-bottom:2px solid #cc2200}
+.mode-bar.stable{background:#eef7ee;border-bottom:2px solid #226622}
+.mode-bar.underreport{background:#fff4e0;border-bottom:2px solid #cc7700}
+.mode-bar.diverge{background:#fffbe6;border-bottom:2px solid #ccaa00}
+.mode-left{display:flex;align-items:center;gap:10px;flex:1}
+.mode-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.mode-text{font-size:12px;color:#1a1a1a;line-height:1.4}
+.tele-btn{background:#003366;color:#fff;border:none;padding:8px 16px;font-size:12px;font-weight:bold;cursor:pointer;border-radius:3px;display:flex;align-items:center;gap:7px;font-family:Arial,sans-serif;white-space:nowrap}
+.tele-btn:hover{background:#004488}
+.tele-btn.disabled{background:#b0bec8;cursor:not-allowed}
+.tele-btn svg{width:15px;height:15px}
+.sent-ok{display:none;align-items:center;gap:7px;background:#ddf0dd;border:1px solid #88cc88;border-radius:3px;padding:6px 14px;font-size:12px;color:#226622;font-weight:bold;white-space:nowrap}
+.body-layout{display:grid;grid-template-columns:190px 1fr}
+.sidebar{background:#e8eef4;border-right:1px solid #b8c8d8}
+.sb-hd{background:#c0d0e0;padding:5px 10px;font-size:11px;font-weight:bold;color:#1a3a5a;text-transform:uppercase;letter-spacing:.4px}
+.sb-item{padding:5px 12px;font-size:12px;color:#225;cursor:pointer;border-bottom:.5px solid #ccd8e4}
+.sb-item:hover{background:#d4e4f0}
+.sb-item.active{background:#fff;color:#003366;font-weight:bold;border-left:3px solid #003366}
+.main{padding:10px;background:#f0f0f0}
+.sec-bar{background:#003366;color:#fff;padding:4px 10px;font-size:12px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px}
+.sec-bar-sub{font-size:11px;font-weight:normal;color:#aac4e0}
+.card{background:#fff;border:1px solid #b0c0d0;margin-bottom:8px}
+.ch{background:#dce8f4;padding:4px 10px;font-size:11px;font-weight:bold;color:#1a3a5a;border-bottom:1px solid #b0c0d0;display:flex;justify-content:space-between;align-items:center}
+.cb{padding:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:2px;font-weight:bold}
+.b-blue{background:#ddeeff;color:#003388;border:1px solid #88aadd}
+.b-purple{background:#eeeeff;color:#442299;border:1px solid #aaaaee}
+.b-green{background:#ddf0dd;color:#226622;border:1px solid #88cc88}
+.fr{display:flex;padding:3px 0;border-bottom:.5px solid #e8eef4;font-size:12px}
+.fr:last-child{border-bottom:none}
+.fl{color:#336;min-width:120px;font-size:11px;padding-top:1px;flex-shrink:0}
+.fv{color:#1a1a1a}
+.fv.red{color:#cc2200;font-weight:bold}
+.fv.green{color:#226622;font-weight:bold}
+.fv.warn{color:#886600;font-weight:bold}
+.expand-btn{background:#f0f4f8;border:1px solid #b0c4d8;color:#003366;font-size:11px;padding:4px 12px;cursor:pointer;border-radius:2px;font-family:Arial,sans-serif;display:flex;align-items:center;gap:5px;width:100%;text-align:left;margin-top:6px}
+.expand-btn:hover{background:#dce8f4}
+.domain-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:.5px solid #e8eef4}
+.domain-row:last-child{border-bottom:none}
+.domain-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#fff;flex-shrink:0}
+.domain-label{font-size:11px;color:#336;font-weight:bold;margin-bottom:2px}
+.domain-quote{font-size:11px;color:#556;font-style:italic;margin-bottom:2px}
+.domain-adj{font-size:11px;font-weight:bold}
+.domain-adj.pos{color:#cc2200}.domain-adj.neg{color:#226622}.domain-adj.neutral{color:#886600}
+.ai-summary-box{background:#f0f4ff;border:1px solid #99aadd;border-radius:3px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#1a1a1a;line-height:1.5}
+.ai-label{font-size:10px;color:#446;font-weight:bold;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.med-pill{display:inline-block;font-size:11px;padding:3px 10px;border-radius:10px;font-weight:bold}
+.med-on{background:#ddf0dd;color:#226622;border:1px solid #88cc88}
+.med-off{background:#ffdddd;color:#aa2200;border:1px solid #ffaaaa}
+.med-wearing{background:#fff3cc;color:#885500;border:1px solid #ffcc44}
+.alert-flag{border-radius:3px;padding:6px 10px;font-size:11px;margin-bottom:8px;display:flex;align-items:flex-start;gap:6px;line-height:1.5}
+.alert-flag.orange{background:#fff0dd;border:1px solid #ffaa44;color:#884400}
+.alert-flag.yellow{background:#fffbe6;border:1px solid #e6cc00;color:#7a6400}
+.product-tag{display:inline-flex;align-items:center;background:#003366;color:#fff;font-size:10px;padding:2px 8px;border-radius:2px;font-weight:bold;letter-spacing:.3px}
+.tl-item{display:flex;gap:10px;padding:7px 0;border-bottom:.5px solid #e8eef4}
+.tl-item:last-child{border-bottom:none}
+.tl-date{font-size:11px;color:#778;min-width:72px;font-family:'Courier New',monospace}
+.tl-dot{width:10px;height:10px;border-radius:50%;margin-top:3px;flex-shrink:0}
+.score-trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid #b0c0d0;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.score-cell{padding:14px 12px;text-align:center;border-right:1px solid #b0c0d0;background:#fff}
+.score-cell:last-child{border-right:none}
+.score-cell-label{font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;color:#446;margin-bottom:2px}
+.score-cell-sub{font-size:10px;color:#778;margin-bottom:8px;line-height:1.3}
+.score-cell-num{font-size:48px;font-weight:bold;line-height:1;font-family:'Courier New',monospace}
+.score-cell-denom{font-size:14px;color:#778;margin-top:2px}
+.score-cell-bar{height:7px;background:#e0e0e0;border-radius:2px;overflow:hidden;margin-top:8px}
+.score-cell-fill{height:100%;border-radius:2px}
+.score-cell.functional{background:#fafeff;border-top:3px solid #003388}
+.score-cell.selfreport{background:#fafffe;border-top:3px solid #226622}
+.score-cell.baseline{background:#fdfaf0;border-top:3px solid #886600}
+.tbar-col{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
+.tbar-day{font-size:10px;color:#778;margin-top:2px}
+.vital-box{background:#f4f6f8;border:1px solid #ccd4dc;padding:8px 10px;border-radius:2px;text-align:center}
+.vital-lbl{font-size:10px;color:#556;margin-bottom:2px}
+.vital-val{font-size:18px;font-weight:bold;color:#1a1a1a;font-family:'Courier New',monospace}
+.vital-unit{font-size:10px;color:#778}
+.session-row{padding:8px 0;border-bottom:.5px solid #e8eef4}
+.session-row:last-child{border-bottom:none}
+.motor-bar-wrap{flex:1;height:10px;background:#e8eef4;border-radius:2px;overflow:hidden}
+.motor-bar{height:100%;border-radius:2px}
+.hint-box{background:#e8f4ff;border:1px solid #99aadd;border-radius:3px;padding:5px 10px;font-size:11px;color:#003366;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.legend-bar{width:180px;height:10px;border-radius:2px;background:linear-gradient(to right,#fff5e0,#ffaa00,#ff4400,#cc0000)}
+@media(max-width:700px){.two{grid-template-columns:1fr}.three-col{grid-template-columns:1fr 1fr}.body-layout{grid-template-columns:1fr}.sidebar{display:none}}
+</style>
+</head>
+<body>
+
+<div>
+  <div class="epic-topbar">
+    <div class="epic-logo">Epic</div>
+    <div class="epic-nav active">Chart</div>
+    <div class="epic-nav">Schedule</div>
+    <div class="epic-nav">Results</div>
+    <div class="epic-nav">Orders</div>
+    <div class="epic-nav">Messages</div>
+    <div class="provider">Dr. R. Mehta &nbsp;|&nbsp; Movement Disorders — Neurology</div>
+  </div>
+  <div class="pt-bar">
+    <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <div class="pt-name" id="pt-name">Okafor, Blessing N.</div>
+      <div class="pt-demo" id="pt-demo">71F &nbsp;|&nbsp; DOB: 06/12/1953 &nbsp;|&nbsp; MRN: 007-22-4481</div>
+      <div class="pt-flag" id="pt-flag" style="background:#cc3300">ACUTE ESCALATION</div>
+    </div>
+    <div class="sync-wrap"><div class="sync-dot"></div><span id="sync-lbl">AuriCare synced: Today 3:14 AM</span></div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('painscore')">PainScore</div>
+    <div class="tab" onclick="switchTab('painmap')">Pain map 3D</div>
+    <div class="tab" onclick="switchTab('sessions')">Session history</div>
+    <div class="tab" onclick="switchTab('motor')">Motor diary</div>
+    <div class="tab" onclick="switchTab('medications')">Medications</div>
+    <div class="tab" onclick="switchTab('notes')">Notes</div>
+    <div class="tab" onclick="switchTab('vitals')">Vitals</div>
+    <div class="tab" onclick="switchTab('summary')">Summary</div>
+  </div>
+  <div class="pt-row">
+    <span style="font-size:11px;color:#336;font-weight:bold;margin-right:4px">Patient:</span>
+    <button class="pp active" onclick="loadPt(0)">Okafor, B.</button>
+    <button class="pp" onclick="loadPt(1)">Harrington, T.</button>
+    <button class="pp" onclick="loadPt(2)">Vasquez, M.</button>
+    <button class="pp" onclick="loadPt(3)">Lindqvist, E.</button>
+  </div>
+  <div class="mode-bar acute" id="mode-bar">
+    <div class="mode-left">
+      <div class="mode-dot" id="mode-dot"></div>
+      <div class="mode-text" id="mode-text"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="sent-ok" id="sent-ok">
+        <svg viewBox="0 0 14 14" fill="none" width="14" height="14"><circle cx="7" cy="7" r="6" fill="#339933"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Telehealth invitation sent
+      </div>
+      <button class="tele-btn" id="tele-btn" onclick="sendInvite()">
+        <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="10" height="8" rx="1.5" fill="white" opacity=".9"/><path d="M11 7l4-2v6l-4-2V7z" fill="white" opacity=".9"/></svg>
+        Send telehealth visit invitation to patient
+      </button>
+    </div>
+  </div>
+  <div class="body-layout">
+    <div class="sidebar">
+      <div style="border-bottom:1px solid #b8c8d8">
+        <div class="sb-hd">PainScore</div>
+        <div class="sb-item active" id="sb0" onclick="switchTab('painscore');setSb('sb0')">AI score summary</div>
+        <div class="sb-item" id="sb1" onclick="switchTab('painmap');setSb('sb1')">Pain map 3D</div>
+        <div class="sb-item" id="sb2" onclick="switchTab('sessions');setSb('sb2')">Session history</div>
+      </div>
+      <div style="border-bottom:1px solid #b8c8d8">
+        <div class="sb-hd">Parkinson's</div>
+        <div class="sb-item" id="sb3" onclick="switchTab('motor');setSb('sb3')">Motor diary</div>
+        <div class="sb-item" id="sb4" onclick="switchTab('vitals');setSb('sb4')">UPDRS scores</div>
+        <div class="sb-item" id="sb5" onclick="switchTab('medications');setSb('sb5')">Medication log</div>
+      </div>
+      <div>
+        <div class="sb-hd">Quick links</div>
+        <div class="sb-item" id="sb6" onclick="switchTab('summary');setSb('sb6')">Problem list</div>
+        <div class="sb-item" id="sb7" onclick="switchTab('medications');setSb('sb7')">Current meds</div>
+        <div class="sb-item" id="sb8" onclick="switchTab('notes');setSb('sb8')">Last visit note</div>
+      </div>
+    </div>
+    <div class="main" id="mc"></div>
+  </div>
+</div>
+
+<script>
+const D=[
+  {
+    name:"Okafor, Blessing N.",demo:"71F  |  DOB: 06/12/1953  |  MRN: 007-22-4481",
+    flagTxt:"ACUTE ESCALATION",flagBg:"#cc3300",sync:"AuriCare synced: Today 3:14 AM",
+    mode:"acute",dx:"Parkinson's disease — 9 yrs, advanced stage",physician:"Dr. R. Mehta",device:"AC-0081",
+    functional:8.4,self:8,baseline:4.8,medState:"wearing-off",painType:"Dystonic cramping",showDiv:false,
+    aiSummary:"Acute wearing-off dystonic pain in left foot. Patient woke at 3:14 AM — overnight levodopa washout confirmed. Functional PainScore 8.4. Consistent with prior Tuesday/Friday escalation pattern. Evening dose timing review recommended urgently.",
+    trend:[{f:3.1,s:3},{f:4.8,s:5},{f:3.9,s:4},{f:7.5,s:8},{f:3.2,s:3},{f:5.1,s:5},{f:8.4,s:8}],
+    months:{labels:["Jan 1","Jan 8","Jan 15","Jan 22","Jan 29","Feb 5","Feb 12","Feb 19","Feb 26","Mar 5","Mar 12","Mar 14"],f:[3.2,3.8,4.1,3.5,3.9,4.5,5.0,5.4,5.8,6.2,7.1,8.4],s:[3.5,4.0,4.3,3.8,4.2,5.0,5.5,5.8,6.0,6.5,7.5,8.0],b:4.8},
+    domains:[
+      {color:"#cc3300",label:"Reported pain",quote:'"It\'s unbearable, maybe an 8 or 9"',adj:"8.0 self-reported baseline",type:"neutral"},
+      {color:"#cc2200",label:"Functional status",quote:'"Can\'t move my foot, locked up"',adj:"+0.6 locked limb — acute loss",type:"pos"},
+      {color:"#cc3300",label:"Medication state",quote:'"Last pill 9pm, nothing since"',adj:"+0.5 wearing-off confirmed",type:"pos"},
+      {color:"#226622",label:"Sleep quality",quote:'"Was asleep, this woke me"',adj:"−0.5 acute onset",type:"neg"},
+      {color:"#cc2200",label:"Pain character",quote:'"Foot twisting and cramping"',adj:"Dystonic — classic off-state",type:"pos"},
+      {color:"#886600",label:"Session context",quote:"Triggered 3:14 AM mid-sleep",adj:"+0.3 overnight urgency",type:"pos"}
+    ],
+    escalations:[
+      {date:"Today 3:14 AM",color:"#cc2200",text:"Acute overnight — dystonic cramping",sub:"Wearing-off, functional 8.4"},
+      {date:"Mar 7",color:"#cc8800",text:"Evening wearing-off episode",sub:"Resolved after rescue dose"},
+      {date:"Feb 22",color:"#cc8800",text:"Morning stiffness escalation",sub:"Subsided by 11AM"}
+    ],
+    sessions:[
+      {time:"Today 3:14 AM",trigger:"Patient",ms:"wearing-off",f:8.4,s:8,summary:"Acute dystonic cramping left foot. Woke from sleep. Overnight levodopa washout.",tags:["acute","dystonic","overnight"]},
+      {time:"Yesterday 8:30 AM",trigger:"Routine",ms:"on",f:3.2,s:3,summary:"Good morning. Mild residual stiffness, no acute pain. Full on-state.",tags:["routine","stable"]},
+      {time:"Mar 12 3:50 PM",trigger:"Routine",ms:"wearing-off",f:5.1,s:5,summary:"Afternoon wearing-off. Moderate foot stiffness beginning. Took rescue dose.",tags:["wearing-off","moderate"]},
+      {time:"Mar 11 8:10 AM",trigger:"Routine",ms:"on",f:3.9,s:4,summary:"Routine morning. Good medication response. No significant pain.",tags:["routine","stable"]},
+      {time:"Mar 10 2:45 AM",trigger:"Patient",ms:"wearing-off",f:7.5,s:8,summary:"Nighttime dystonic episode. Similar pattern. Duration ~15 min.",tags:["acute","dystonic","overnight"]},
+      {time:"Mar 9 9:00 AM",trigger:"Routine",ms:"on",f:3.1,s:3,summary:"Good morning. Comfortable, independent routine completed.",tags:["routine","stable"]},
+      {time:"Mar 8 4:30 PM",trigger:"Routine",ms:"wearing-off",f:4.8,s:5,summary:"Early evening wearing-off. Mild foot cramping. Managed with ice pack.",tags:["wearing-off","mild"]}
+    ],
+    motorDiary:[
+      {date:"Mar 14",on:8,off:2,wear:14,dys:1,freeze:0,falls:0,note:"Overnight off-state episode. Extended wearing-off window."},
+      {date:"Mar 13",on:12,off:1,wear:11,dys:0,freeze:1,falls:0,note:"Good day. One brief freeze on stairs."},
+      {date:"Mar 12",on:10,off:2,wear:12,dys:1,freeze:0,falls:0,note:"Afternoon wearing-off at 3:30pm as expected."},
+      {date:"Mar 11",on:14,off:1,wear:9,dys:0,freeze:0,falls:0,note:"Best day this week. Well-controlled throughout."},
+      {date:"Mar 10",on:8,off:3,wear:13,dys:0,freeze:1,falls:1,note:"Difficult day. Nighttime off-state plus morning fall (no injury)."},
+      {date:"Mar 9",on:13,off:1,wear:10,dys:0,freeze:0,falls:0,note:"Routine stable day. Good medication response."},
+      {date:"Mar 8",on:11,off:2,wear:11,dys:2,freeze:0,falls:0,note:"Mild peak-dose dyskinesia in afternoon."}
+    ],
+    meds:[
+      {name:"Levodopa/Carbidopa 25/100mg",dose:"3× daily",note:"7am, 1pm, 7pm"},
+      {name:"Rasagiline 1mg",dose:"Once daily",note:"Morning"},
+      {name:"Clonazepam 0.5mg",dose:"PRN at night",note:"As needed for dystonia"}
+    ],
+    notes:[
+      {date:"Mar 7, 2026",author:"Dr. R. Mehta",text:"Patient reports increased nighttime dystonic episodes over past 2 weeks. AuriCare confirms pattern — wearing-off at 3-4AM. Discussed adjusting evening Levodopa to 9pm and adding CR formulation. Review in 4 weeks."},
+      {date:"Feb 10, 2026",author:"Dr. R. Mehta",text:"Routine follow-up. Pain well controlled daytime on-state. AuriCare 3-month trend shows gradual increase in nocturnal events. Referred to PT for stretching protocol."}
+    ],
+    vitals:{bp:"128/78",hr:"68",weight:"62kg",temp:"36.8°C",updrs:"34",lastVisit:"Mar 7, 2026"},
+    painMeshes:[
+      {mesh:"lfoot",intensity:0.97,type:"Dystonic cramping"},
+      {mesh:"llleg",intensity:0.72,type:"Radiating tension"},
+      {mesh:"lpelvis",intensity:0.45,type:"Secondary guarding"}
+    ],
+    chars:[{label:"Dystonic cramping",pct:62,color:"#cc2200"},{label:"Radiating tension",pct:28,color:"#ff7700"},{label:"Secondary guarding",pct:10,color:"#ffaa44"}]
+  },
+  {
+    name:"Harrington, Thomas G.",demo:"68M  |  DOB: 03/28/1957  |  MRN: 003-55-7712",
+    flagTxt:"STABLE",flagBg:"#226622",sync:"AuriCare synced: Today 8:45 AM",
+    mode:"stable",dx:"Parkinson's disease — 5 yrs, moderate stage",physician:"Dr. R. Mehta",device:"AC-0044",
+    functional:3.1,self:4,baseline:3.4,medState:"on",painType:"Musculoskeletal",showDiv:false,
+    aiSummary:"Mild musculoskeletal shoulder pain in full on-state. Functional score (3.1) reflects minimal daily life impact — patient dressed, walked, and completed morning routine independently. No intervention indicated.",
+    trend:[{f:3.8,s:4},{f:3.1,s:3},{f:3.5,s:4},{f:2.9,s:3},{f:3.0,s:3},{f:3.4,s:4},{f:3.1,s:4}],
+    months:{labels:["Jan 1","Jan 8","Jan 15","Jan 22","Jan 29","Feb 5","Feb 12","Feb 19","Feb 26","Mar 5","Mar 12","Mar 14"],f:[3.5,3.2,3.4,3.1,3.0,3.3,3.2,3.1,3.2,3.1,3.0,3.1],s:[4.0,3.8,4.0,3.5,3.5,3.8,3.9,4.0,3.8,3.9,3.8,4.0],b:3.4},
+    domains:[
+      {color:"#226622",label:"Reported pain",quote:'"Maybe a 4, shoulder aches a bit"',adj:"4.0 baseline",type:"neutral"},
+      {color:"#226622",label:"Functional status",quote:'"Dressed, coffee, walked to garden"',adj:"−0.6 full independence",type:"neg"},
+      {color:"#226622",label:"Medication state",quote:'"Pills at 7am, feeling good"',adj:"−0.3 full on-state",type:"neg"},
+      {color:"#226622",label:"Sleep quality",quote:'"Slept 7 hours, woke once"',adj:"−0.2 adequate",type:"neg"},
+      {color:"#886600",label:"Pain character",quote:'"Dull ache, stiff shoulder"',adj:"Musculoskeletal — chronic",type:"neutral"},
+      {color:"#226622",label:"Session context",quote:"8:45 AM routine check-in",adj:"−0.1 no urgency",type:"neg"}
+    ],
+    escalations:[{date:"Jan 14",color:"#cc8800",text:"Mild wearing-off episode",sub:"Resolved spontaneously"}],
+    sessions:[
+      {time:"Today 8:45 AM",trigger:"Routine",ms:"on",f:3.1,s:4,summary:"Mild shoulder stiffness. Good medication response. Full morning routine completed.",tags:["routine","stable"]},
+      {time:"Yesterday 9:00 AM",trigger:"Routine",ms:"on",f:3.2,s:4,summary:"Routine morning. Shoulder ache present but not limiting.",tags:["routine","stable"]},
+      {time:"Mar 12 8:30 AM",trigger:"Routine",ms:"on",f:3.0,s:3,summary:"Best recent session. Minimal pain, excellent on-state.",tags:["routine","stable"]},
+      {time:"Mar 11 8:15 AM",trigger:"Routine",ms:"on",f:3.4,s:4,summary:"Slight shoulder stiffness increase. Slept poorly night before.",tags:["routine","mild"]},
+      {time:"Mar 10 2:20 PM",trigger:"Patient",ms:"wearing-off",f:4.2,s:5,summary:"Afternoon wearing-off. Shoulder pain more noticeable.",tags:["wearing-off","mild"]},
+      {time:"Mar 9 8:40 AM",trigger:"Routine",ms:"on",f:3.1,s:3,summary:"Good morning. Garden walk completed. No significant pain.",tags:["routine","stable"]},
+      {time:"Mar 8 9:10 AM",trigger:"Routine",ms:"on",f:3.5,s:4,summary:"Shoulder stiffness from overnight positioning. Resolved by mid-morning.",tags:["routine","mild"]}
+    ],
+    motorDiary:[
+      {date:"Mar 14",on:14,off:0,wear:10,dys:0,freeze:0,falls:0,note:"Excellent day. Well-controlled throughout."},
+      {date:"Mar 13",on:13,off:1,wear:10,dys:0,freeze:0,falls:0,note:"Good day. Mild afternoon wearing-off only."},
+      {date:"Mar 12",on:15,off:0,wear:9,dys:0,freeze:0,falls:0,note:"Best day this week. Garden walk, 2km."},
+      {date:"Mar 11",on:12,off:1,wear:11,dys:0,freeze:1,falls:0,note:"One brief freeze at doorway."},
+      {date:"Mar 10",on:12,off:2,wear:10,dys:0,freeze:0,falls:0,note:"Standard day. Afternoon wearing-off managed."},
+      {date:"Mar 9",on:14,off:0,wear:10,dys:0,freeze:0,falls:0,note:"Stable and comfortable throughout."},
+      {date:"Mar 8",on:13,off:1,wear:10,dys:0,freeze:0,falls:0,note:"Mild morning stiffness only."}
+    ],
+    meds:[
+      {name:"Levodopa/Carbidopa 25/100mg",dose:"3× daily",note:"8am, 2pm, 8pm"},
+      {name:"Amantadine 100mg",dose:"Twice daily",note:"Morning and afternoon"},
+      {name:"Ibuprofen 400mg",dose:"PRN",note:"As needed for shoulder"}
+    ],
+    notes:[
+      {date:"Feb 18, 2026",author:"Dr. R. Mehta",text:"Stable visit. AuriCare scores consistently 3.0–3.5 over 3 months. Shoulder pain chronic and unchanged — referred to orthopaedics."},
+      {date:"Nov 14, 2025",author:"Dr. R. Mehta",text:"6-month follow-up. Patient managing well independently. AuriCare device functioning well."}
+    ],
+    vitals:{bp:"134/82",hr:"72",weight:"78kg",temp:"36.6°C",updrs:"22",lastVisit:"Feb 18, 2026"},
+    painMeshes:[
+      {mesh:"rshoulder",intensity:0.38,type:"Musculoskeletal ache"},
+      {mesh:"neck",intensity:0.18,type:"Radiating stiffness"}
+    ],
+    chars:[{label:"Musculoskeletal ache",pct:70,color:"#cc8800"},{label:"Radiating stiffness",pct:30,color:"#ffaa44"}]
+  },
+  {
+    name:"Vasquez, Maria C.",demo:"76F  |  DOB: 09/03/1948  |  MRN: 009-17-3358",
+    flagTxt:"UNDERREPORTING DETECTED",flagBg:"#cc7700",sync:"AuriCare synced: Today 7:22 AM",
+    mode:"underreport",dx:"Parkinson's disease — 14 yrs, advanced stage",physician:"Dr. R. Mehta",device:"AC-0033",
+    functional:8.7,self:5,baseline:7.8,medState:"off",painType:"Off-state rigidity",
+    showDiv:true,divDir:"under",divNote:"Self-reported (5) adjusted upward to functional (8.7). Bed-bound, full off-state, severe sleep disruption. Underreporting in 7 of last 12 sessions.",
+    aiSummary:"Critical underreporting detected. Patient reported 5 but cannot get out of bed, has not taken medication, and slept only 3 hours. Functional PainScore 8.7 reflects true severity. Patient minimizing. Urgent clinical review required.",
+    trend:[{f:7.8,s:5},{f:8.1,s:5},{f:7.5,s:4},{f:8.4,s:6},{f:8.0,s:5},{f:8.2,s:5},{f:8.7,s:5}],
+    months:{labels:["Jan 1","Jan 8","Jan 15","Jan 22","Jan 29","Feb 5","Feb 12","Feb 19","Feb 26","Mar 5","Mar 12","Mar 14"],f:[7.2,7.5,7.8,7.4,7.9,8.0,8.1,8.0,8.3,8.4,8.5,8.7],s:[4.5,4.8,5.0,4.5,5.2,5.0,5.1,5.0,5.3,5.0,5.1,5.0],b:7.8},
+    domains:[
+      {color:"#886600",label:"Reported pain",quote:'"About a 5, I\'ve had worse"',adj:"5.0 baseline",type:"neutral"},
+      {color:"#cc2200",label:"Functional status",quote:'"Haven\'t been able to get out of bed"',adj:"+2.4 bed-bound — severe",type:"pos"},
+      {color:"#cc2200",label:"Medication state",quote:'"Can\'t reach my pills"',adj:"+1.1 full off-state",type:"pos"},
+      {color:"#cc2200",label:"Sleep quality",quote:'"Maybe 3 hours, stiffness woke me"',adj:"+0.8 severe disruption",type:"pos"},
+      {color:"#cc3300",label:"Pain character",quote:'"Everything heavy and locked"',adj:"Off-state rigidity — severe",type:"pos"},
+      {color:"#cc2200",label:"Session context",quote:"7:22 AM while immobile",adj:"+0.4 urgency",type:"pos"}
+    ],
+    escalations:[
+      {date:"Today 7:22 AM",color:"#cc7700",text:"Underreporting — functional 8.7 vs reported 5",sub:"Bed-bound, off-state"},
+      {date:"Mar 5",color:"#cc7700",text:"Underreporting pattern — 7th occurrence",sub:"Minimizes to avoid burdening family"},
+      {date:"Feb 10",color:"#cc8800",text:"Caregiver absence correlated",sub:"4 of 7 sessions without caregiver"}
+    ],
+    sessions:[
+      {time:"Today 7:22 AM",trigger:"Patient",ms:"off",f:8.7,s:5,summary:"Critical underreporting. Bed-bound, no medication taken, 3hrs sleep. Caregiver not yet arrived.",tags:["underreporting","acute","bed-bound"]},
+      {time:"Yesterday 8:05 AM",trigger:"Routine",ms:"on",f:6.2,s:4,summary:"Morning post-medication. Daughter present — able to get to bathroom with assistance.",tags:["underreporting","assisted"]},
+      {time:"Mar 12 9:00 AM",trigger:"Routine",ms:"on",f:7.1,s:5,summary:"Standard morning. Bilateral hip rigidity noted. Self-report again lower than functional.",tags:["underreporting","stable"]},
+      {time:"Mar 11 7:30 AM",trigger:"Routine",ms:"wearing-off",f:8.4,s:5,summary:"Pre-medication. Significant off-state rigidity. Reported only 5 despite unable to dress.",tags:["underreporting","wearing-off"]},
+      {time:"Mar 10 8:15 AM",trigger:"Routine",ms:"on",f:6.8,s:4,summary:"Morning with daughter. Functional 6.8, reported 4. Consistent minimizing.",tags:["underreporting","assisted"]},
+      {time:"Mar 9 7:45 AM",trigger:"Patient",ms:"off",f:8.2,s:5,summary:"Solo morning. Could not reach medication. Initiated device from bed.",tags:["underreporting","acute","bed-bound"]},
+      {time:"Mar 8 9:30 AM",trigger:"Routine",ms:"on",f:6.5,s:4,summary:"Post-medication. Managed breakfast with walking frame.",tags:["underreporting","stable"]}
+    ],
+    motorDiary:[
+      {date:"Mar 14",on:5,off:4,wear:15,dys:0,freeze:3,falls:0,note:"Prolonged off-state morning. Unable to medicate independently. 3 freeze episodes."},
+      {date:"Mar 13",on:8,off:3,wear:13,dys:0,freeze:2,falls:0,note:"Difficult day. Extended wearing-off. Two freeze episodes."},
+      {date:"Mar 12",on:9,off:3,wear:12,dys:0,freeze:1,falls:0,note:"Moderate day. One freeze in kitchen."},
+      {date:"Mar 11",on:7,off:4,wear:13,dys:0,freeze:3,falls:1,note:"Poor day. Three freezes, one fall in bathroom (no injury)."},
+      {date:"Mar 10",on:10,off:2,wear:12,dys:0,freeze:1,falls:0,note:"Better day. Daughter present all day."},
+      {date:"Mar 9",on:6,off:4,wear:14,dys:0,freeze:2,falls:0,note:"Solo morning until 11am. Extended off period."},
+      {date:"Mar 8",on:10,off:2,wear:12,dys:0,freeze:1,falls:0,note:"Moderate day. Managed with walking frame."}
+    ],
+    meds:[
+      {name:"Levodopa/Carbidopa 50/200mg CR",dose:"4× daily",note:"7am, 12pm, 5pm, 10pm"},
+      {name:"Pramipexole 1.5mg",dose:"3× daily",note:"With meals"},
+      {name:"Entacapone 200mg",dose:"With each Levodopa",note:"4× daily"},
+      {name:"Quetiapine 12.5mg",dose:"At bedtime",note:"Sleep and dyskinesia"}
+    ],
+    notes:[
+      {date:"Mar 5, 2026",author:"Dr. R. Mehta",text:"AuriCare flagged 7th underreporting event this quarter. Patient consistently minimizes when caregiver absent. Social work referral placed. Morning check-in call protocol agreed with daughter."},
+      {date:"Jan 20, 2026",author:"Dr. R. Mehta",text:"Advanced disease review. Functional scores trending upward despite stable self-report — AuriCare divergence flag critically important. Referred to palliative care."}
+    ],
+    vitals:{bp:"142/88",hr:"76",weight:"55kg",temp:"36.4°C",updrs:"58",lastVisit:"Mar 5, 2026"},
+    painMeshes:[
+      {mesh:"torso_low",intensity:0.92,type:"Off-state rigidity"},
+      {mesh:"rpelvis",intensity:0.88,type:"Off-state rigidity"},
+      {mesh:"lpelvis",intensity:0.78,type:"Off-state rigidity"},
+      {mesh:"ruleg",intensity:0.65,type:"Radiating heaviness"},
+      {mesh:"luleg",intensity:0.55,type:"Radiating heaviness"},
+      {mesh:"lshoulder",intensity:0.42,type:"Immobility stiffness"},
+      {mesh:"rshoulder",intensity:0.42,type:"Immobility stiffness"}
+    ],
+    chars:[{label:"Off-state rigidity",pct:55,color:"#cc2200"},{label:"Radiating heaviness",pct:28,color:"#ff7700"},{label:"Immobility stiffness",pct:17,color:"#ffaa44"}]
+  },
+  {
+    name:"Lindqvist, Erik S.",demo:"66M  |  DOB: 08/15/1958  |  MRN: 011-44-2290",
+    flagTxt:"HIGH DIVERGENCE",flagBg:"#cc9900",sync:"AuriCare synced: Today 7:38 AM",
+    mode:"diverge",dx:"Parkinson's disease — 3 yrs, early-moderate stage",physician:"Dr. R. Mehta",device:"AC-0091",
+    functional:4.8,self:9,baseline:5.2,medState:"on",painType:"Musculoskeletal — mild",
+    showDiv:true,divDir:"over",divNote:"Self-reported (9) adjusted to functional (4.8). Patient walked independently, slept 8 hours, full routine. Psychosocial screening recommended.",
+    aiSummary:"Large divergence: self-reported 9, functional 4.8. Full on-state, walked independently, slept 8 hours. High reported score inconsistent with functional evidence in 6 of last 10 sessions. Psychosocial assessment recommended.",
+    trend:[{f:5.5,s:8},{f:4.9,s:7},{f:5.8,s:9},{f:4.7,s:7},{f:5.0,s:8},{f:4.9,s:7},{f:4.8,s:9}],
+    months:{labels:["Jan 1","Jan 8","Jan 15","Jan 22","Jan 29","Feb 5","Feb 12","Feb 19","Feb 26","Mar 5","Mar 12","Mar 14"],f:[5.3,5.1,5.2,4.9,5.0,5.1,4.9,5.0,4.8,4.9,4.8,4.8],s:[8.0,8.2,8.5,7.8,8.0,8.1,7.9,8.2,8.0,8.1,7.8,9.0],b:5.2},
+    domains:[
+      {color:"#cc3300",label:"Reported pain",quote:'"It\'s a 9, I can barely function"',adj:"9.0 baseline",type:"neutral"},
+      {color:"#226622",label:"Functional status",quote:'"Walked dog, made breakfast, showered"',adj:"−2.8 full independence",type:"neg"},
+      {color:"#226622",label:"Medication state",quote:'"Pills at 6:30, feeling effect"',adj:"−0.8 full on-state",type:"neg"},
+      {color:"#226622",label:"Sleep quality",quote:'"Slept 8 hours straight"',adj:"−0.4 excellent sleep",type:"neg"},
+      {color:"#886600",label:"Pain character",quote:'"Dull back ache, years"',adj:"Musculoskeletal — stable chronic",type:"neutral"},
+      {color:"#226622",label:"Session context",quote:"7:38 AM routine check-in",adj:"−0.2 no urgency",type:"neg"}
+    ],
+    escalations:[{date:"Ongoing",color:"#cc9900",text:"High-divergence — 6 of last 10 sessions",sub:"Psychosocial screening recommended"}],
+    sessions:[
+      {time:"Today 7:38 AM",trigger:"Routine",ms:"on",f:4.8,s:9,summary:"High divergence again. Reported 9 but walked dog, made breakfast, showered. Full on-state.",tags:["divergence","overreporting"]},
+      {time:"Yesterday 7:45 AM",trigger:"Routine",ms:"on",f:4.9,s:7,summary:"Divergence pattern continues. Good functional day, elevated self-report.",tags:["divergence","overreporting"]},
+      {time:"Mar 12 8:00 AM",trigger:"Routine",ms:"on",f:4.8,s:8,summary:"Reported 8, walked to shops, prepared lunch.",tags:["divergence","overreporting"]},
+      {time:"Mar 11 8:20 AM",trigger:"Routine",ms:"on",f:5.0,s:8,summary:"Functional stable. Self-report elevated. Referred to neuropsychology.",tags:["divergence","overreporting"]},
+      {time:"Mar 10 8:10 AM",trigger:"Routine",ms:"on",f:4.9,s:7,summary:"Slightly lower self-report — possible early Sertraline effect.",tags:["divergence","mild-improvement"]},
+      {time:"Mar 9 7:55 AM",trigger:"Routine",ms:"on",f:5.0,s:8,summary:"Patient reports pain mentally debilitating even when functional.",tags:["divergence","overreporting"]},
+      {time:"Mar 8 8:30 AM",trigger:"Routine",ms:"on",f:5.8,s:9,summary:"Largest divergence this week. Completed 3km walk same day.",tags:["divergence","overreporting"]}
+    ],
+    motorDiary:[
+      {date:"Mar 14",on:15,off:0,wear:9,dys:0,freeze:0,falls:0,note:"Excellent motor control. Dog walk 2km. No motor complications."},
+      {date:"Mar 13",on:14,off:1,wear:9,dys:0,freeze:0,falls:0,note:"Good day. Mild afternoon wearing-off only."},
+      {date:"Mar 12",on:15,off:0,wear:9,dys:0,freeze:0,falls:0,note:"Strong motor day. Shops and garden."},
+      {date:"Mar 11",on:14,off:1,wear:9,dys:0,freeze:0,falls:0,note:"Good control. Brief wearing-off before evening dose."},
+      {date:"Mar 10",on:14,off:0,wear:10,dys:0,freeze:0,falls:0,note:"Very good motor day. 3km walk reported."},
+      {date:"Mar 9",on:14,off:1,wear:9,dys:0,freeze:0,falls:0,note:"Standard good day. Motor function well-preserved."},
+      {date:"Mar 8",on:13,off:1,wear:10,dys:0,freeze:0,falls:0,note:"Good motor despite high self-reported pain."}
+    ],
+    meds:[
+      {name:"Levodopa/Carbidopa 25/100mg",dose:"3× daily",note:"7am, 1pm, 7pm"},
+      {name:"Ropinirole 2mg",dose:"3× daily",note:"With meals"},
+      {name:"Sertraline 50mg",dose:"Once daily",note:"Morning — depression screening positive Jan 2026"}
+    ],
+    notes:[
+      {date:"Mar 1, 2026",author:"Dr. R. Mehta",text:"AuriCare divergence flag persistent 6 weeks. Sertraline started Jan 2026. Referred to neuropsychology for pain-anxiety assessment. Review in 6 weeks."},
+      {date:"Jan 8, 2026",author:"Dr. R. Mehta",text:"PHQ-9 score 14 — moderate depression. Pain perception and emotional amplification contributing to high self-report despite intact function. AuriCare AI flag key in identifying this early."}
+    ],
+    vitals:{bp:"126/76",hr:"65",weight:"82kg",temp:"36.7°C",updrs:"18",lastVisit:"Mar 1, 2026"},
+    painMeshes:[
+      {mesh:"torso_low",intensity:0.48,type:"Musculoskeletal"},
+      {mesh:"rpelvis",intensity:0.30,type:"Radiating — mild"}
+    ],
+    chars:[{label:"Musculoskeletal ache",pct:75,color:"#cc8800"},{label:"Referred dull ache",pct:25,color:"#ffcc44"}]
+  }
+];
+
+let cur=0,curTab='painscore',sentMap={},expD={},chartInst=null;
+let threeScene,threeRenderer,threeCamera,threeBodyGroup,threeMeshMap={};
+let dragging=false,lastM={x:0,y:0},autoRot=true,animId=null;
+
+function sc(v){return v<=3?"#226622":v<=6?"#886600":"#cc2200";}
+function mBadge(s){
+  if(s==="on")return'<span class="med-pill med-on">ON-STATE</span>';
+  if(s==="off")return'<span class="med-pill med-off">OFF-STATE</span>';
+  if(s==="wearing-off")return'<span class="med-pill med-wearing">WEARING-OFF</span>';
+  return'<span class="med-pill" style="background:#eee;border:1px solid #ccc;color:#445;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:bold">UNKNOWN</span>';
+}
+function sendInvite(){sentMap[cur]=true;document.getElementById('tele-btn').style.display='none';document.getElementById('sent-ok').style.display='flex';}
+function setSb(id){document.querySelectorAll('.sb-item').forEach(e=>e.classList.remove('active'));const el=document.getElementById(id);if(el)el.classList.add('active');}
+function toggleD(){expD[cur]=!expD[cur];renderContent();}
+
+function switchTab(t){
+  curTab=t;
+  const tabs=['painscore','painmap','sessions','motor','medications','notes','vitals','summary'];
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',tabs[i]===t));
+  if(t!=='painmap')cleanThree();
+  renderContent();
+}
+
+function cleanThree(){
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  if(threeRenderer){
+    const c=document.getElementById('three-container');
+    if(c)c.innerHTML='';
+    threeRenderer.dispose();threeRenderer=null;
+  }
+  threeScene=null;threeCamera=null;threeBodyGroup=null;threeMeshMap={};
+}
+
+function painColor(iv){
+  if(iv<0.25)return new THREE.Color(1,0.85,0.3);
+  if(iv<0.5)return new THREE.Color(1,0.5,0.05);
+  if(iv<0.75)return new THREE.Color(0.92,0.18,0.04);
+  return new THREE.Color(0.72,0,0);
+}
+
+function buildThree(){
+  const cont=document.getElementById('three-container');
+  if(!cont)return;
+  cleanThree();
+  const W=cont.clientWidth||520,H=500;
+  threeScene=new THREE.Scene();
+  threeScene.background=new THREE.Color(0x1a1e2a);
+  threeCamera=new THREE.PerspectiveCamera(42,W/H,0.01,100);
+  threeCamera.position.set(0,0.15,3.8);
+  threeCamera.lookAt(0,0.1,0);
+  threeRenderer=new THREE.WebGLRenderer({antialias:true});
+  threeRenderer.setSize(W,H);
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  cont.appendChild(threeRenderer.domElement);
+  threeScene.add(new THREE.AmbientLight(0xffffff,0.55));
+  const dl=new THREE.DirectionalLight(0xffffff,0.85);dl.position.set(2,5,4);threeScene.add(dl);
+  const fl=new THREE.DirectionalLight(0x9999cc,0.3);fl.position.set(-3,1,-2);threeScene.add(fl);
+  const bl2=new THREE.DirectionalLight(0xccbbaa,0.2);bl2.position.set(0,2,-4);threeScene.add(bl2);
+  threeBodyGroup=new THREE.Group();threeScene.add(threeBodyGroup);threeMeshMap={};
+  const sk=new THREE.MeshLambertMaterial({color:0xe8d5b8});
+  function M(name,geo,px,py,pz,sx,sy,sz,rx,ry,rz){
+    const m=new THREE.Mesh(geo,sk.clone());
+    m.position.set(px,py,pz);
+    if(sx)m.scale.set(sx,sy,sz);
+    if(rx)m.rotation.x=rx;
+    if(ry)m.rotation.y=ry;
+    if(rz)m.rotation.z=rz;
+    threeBodyGroup.add(m);
+    if(name)threeMeshMap[name]=m;
+    return m;
+  }
+  const S=(r,sg=18,vg=14)=>new THREE.SphereGeometry(r,sg,vg);
+  const C=(rt,rb,h,sg=20)=>new THREE.CylinderGeometry(rt,rb,h,sg,1);
+  M('head',S(1),0,1.56,0,0.23,0.27,0.22);
+  M('neck',C(0.10,0.115,0.18),0,1.31,0);
+  M('torso_up',S(1),0,0.88,0,0.38,0.44,0.24);
+  M('torso_mid',S(1),0,0.56,0,0.30,0.32,0.22);
+  M('torso_low',S(1),0,0.20,0,0.28,0.24,0.20);
+  M('pelvis',S(1),0,0.02,0,0.30,0.20,0.22);
+  M('rpelvis',S(1),0.22,0.00,0,0.16,0.18,0.18);
+  M('lpelvis',S(1),-0.22,0.00,0,0.16,0.18,0.18);
+  M('rshoulder',S(0.14),0.44,0.98,0);
+  M('lshoulder',S(0.14),-0.44,0.98,0);
+  M(null,C(0.09,0.08,0.44),0.54,0.72,0,null,null,null,0,0,0.20);
+  M(null,S(0.09),0.66,0.53,0);
+  M(null,C(0.08,0.065,0.38),0.68,0.30,0,null,null,null,0,0,0.12);
+  M(null,S(0.072),0.72,0.10,0);
+  M(null,S(1),0.72,0.01,0.01,0.072,0.10,0.055);
+  M(null,C(0.09,0.08,0.44),-0.54,0.72,0,null,null,null,0,0,-0.20);
+  M(null,S(0.09),-0.66,0.53,0);
+  M(null,C(0.08,0.065,0.38),-0.68,0.30,0,null,null,null,0,0,-0.12);
+  M(null,S(0.072),-0.72,0.10,0);
+  M(null,S(1),-0.72,0.01,0.01,0.072,0.10,0.055);
+  M('ruleg',C(0.145,0.125,0.52),0.195,-0.38,0,null,null,null,0,0,0.06);
+  M(null,S(0.12),0.225,-0.67,0);
+  M('rlleg',C(0.10,0.080,0.50),0.21,-0.97,0);
+  M(null,S(0.078),0.21,-1.24,0);
+  M('rfoot',S(1),0.21,-1.32,0.10,0.08,0.07,0.18);
+  M('luleg',C(0.145,0.125,0.52),-0.195,-0.38,0,null,null,null,0,0,-0.06);
+  M(null,S(0.12),-0.225,-0.67,0);
+  M('llleg',C(0.10,0.080,0.50),-0.21,-0.97,0);
+  M(null,S(0.078),-0.21,-1.24,0);
+  M('lfoot',S(1),-0.21,-1.32,0.10,0.08,0.07,0.18);
+  applyPain();
+  const el=threeRenderer.domElement;
+  el.addEventListener('mousedown',e=>{dragging=true;autoRot=false;lastM={x:e.clientX,y:e.clientY};});
+  el.addEventListener('touchstart',e=>{dragging=true;autoRot=false;lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+  const mv=e=>{
+    if(!dragging||!threeBodyGroup)return;
+    const cx=e.touches?e.touches[0].clientX:e.clientX;
+    const cy=e.touches?e.touches[0].clientY:e.clientY;
+    threeBodyGroup.rotation.y+=(cx-lastM.x)*0.011;
+    threeBodyGroup.rotation.x+=(cy-lastM.y)*0.008;
+    threeBodyGroup.rotation.x=Math.max(-0.85,Math.min(0.85,threeBodyGroup.rotation.x));
+    lastM={x:cx,y:cy};
+  };
+  document.addEventListener('mousemove',mv);
+  document.addEventListener('touchmove',mv,{passive:true});
+  document.addEventListener('mouseup',()=>{dragging=false;setTimeout(()=>{autoRot=true;},2500);});
+  document.addEventListener('touchend',()=>{dragging=false;setTimeout(()=>{autoRot=true;},2500);});
+  function anim(){
+    animId=requestAnimationFrame(anim);
+    if(autoRot&&threeBodyGroup)threeBodyGroup.rotation.y+=0.005;
+    threeRenderer.render(threeScene,threeCamera);
+  }
+  anim();
+}
+
+function applyPain(){
+  if(!threeBodyGroup)return;
+  const skinMat=new THREE.MeshLambertMaterial({color:0xe8d5b8});
+  threeBodyGroup.children.forEach(c=>{if(c.isMesh&&c.material)c.material=skinMat.clone();});
+  const toRemove=threeBodyGroup.children.filter(c=>c.userData&&c.userData.isHalo);
+  toRemove.forEach(c=>threeBodyGroup.remove(c));
+  D[cur].painMeshes.forEach(z=>{
+    const mesh=threeMeshMap[z.mesh];
+    if(!mesh)return;
+    const col=painColor(z.intensity);
+    const alpha=0.55+z.intensity*0.38;
+    mesh.material=new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:alpha});
+    const halo=new THREE.Mesh(mesh.geometry.clone(),new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:alpha*0.22,side:THREE.FrontSide}));
+    halo.position.copy(mesh.position);
+    halo.rotation.copy(mesh.rotation);
+    halo.scale.copy(mesh.scale).multiplyScalar(1.20);
+    halo.userData={isHalo:true};
+    threeBodyGroup.add(halo);
+  });
+}
+
+function buildChart(p){
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const canvas=document.getElementById('mChart');
+  if(!canvas)return;
+  const bl=p.months.labels.map(()=>p.months.b);
+  chartInst=new Chart(canvas,{
+    type:'line',
+    data:{labels:p.months.labels,datasets:[
+      {label:'Functional',data:p.months.f,borderColor:'#185FA5',borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#185FA5',tension:0.3,fill:false},
+      {label:'Self-reported',data:p.months.s,borderColor:'#888780',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#888780',borderDash:[4,3],tension:0.3,fill:false},
+      {label:'Baseline',data:bl,borderColor:'#BA7517',borderWidth:1.5,pointRadius:0,borderDash:[6,4],tension:0,fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)}`}}},
+      scales:{x:{ticks:{font:{size:10},color:'#778',maxRotation:45,autoSkip:true,maxTicksLimit:6},grid:{color:'rgba(0,0,0,0.05)'}},
+        y:{min:0,max:10,ticks:{font:{size:10},color:'#778',stepSize:2},grid:{color:'rgba(0,0,0,0.06)'},title:{display:true,text:'Score /10',font:{size:10},color:'#778'}}}}
+  });
+}
+
+function tagColor(t){
+  if(['acute','underreporting','bed-bound'].includes(t))return{bg:'#ffdddd',color:'#aa2200',border:'#ffaaaa'};
+  if(['wearing-off','divergence','overreporting'].includes(t))return{bg:'#fff3cc',color:'#885500',border:'#ffcc44'};
+  if(['stable','routine'].includes(t))return{bg:'#ddf0dd',color:'#226622',border:'#88cc88'};
+  if(['mild','mild-improvement'].includes(t))return{bg:'#e8f0ff',color:'#224488',border:'#aabbee'};
+  return{bg:'#eeeeff',color:'#442299',border:'#aaaaee'};
+}
+
+function meshLabel(m){
+  const map={torso_low:'Lumbar',torso_up:'Upper back',pelvis:'Pelvis',rpelvis:'Right hip',lpelvis:'Left hip',rshoulder:'Right shoulder',lshoulder:'Left shoulder',ruleg:'Right thigh',luleg:'Left thigh',rlleg:'Right lower leg',llleg:'Left lower leg',rfoot:'Right foot',lfoot:'Left foot',neck:'Neck'};
+  return map[m]||m;
+}
+
+function renderContent(){
+  const p=D[cur];
+  const mc=document.getElementById('mc');
+
+  if(curTab==='painscore'){
+    const showD=expD[cur];
+    const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    const fP=Math.round((p.functional/10)*100),sP=Math.round((p.self/10)*100),bP=Math.round((p.baseline/10)*100);
+    const vsB=p.functional>p.baseline+0.5?'▲ above baseline':p.functional<p.baseline-0.5?'▼ below baseline':'≈ at baseline';
+    const vsBC=p.functional>p.baseline+0.5?'#cc2200':p.functional<p.baseline-0.5?'#226622':'#886600';
+    const trio=`<div class="score-trio">
+      <div class="score-cell functional"><div class="score-cell-label">Functional PainScore</div><div class="score-cell-sub">AI-adjusted — daily life</div><div class="score-cell-num" style="color:${sc(p.functional)}">${p.functional.toFixed(1)}</div><div class="score-cell-denom">/10</div><div class="score-cell-bar"><div class="score-cell-fill" style="width:${fP}%;background:${sc(p.functional)}"></div></div><div style="font-size:10px;color:#446;margin-top:4px">primary score</div></div>
+      <div class="score-cell selfreport"><div class="score-cell-label">Self-reported score</div><div class="score-cell-sub">Patient's own rating</div><div class="score-cell-num" style="color:${sc(p.self)}">${p.self}.0</div><div class="score-cell-denom">/10</div><div class="score-cell-bar"><div class="score-cell-fill" style="width:${sP}%;background:${sc(p.self)}"></div></div><div style="font-size:10px;color:#778;margin-top:4px">patient reported</div></div>
+      <div class="score-cell baseline"><div class="score-cell-label">3-month baseline</div><div class="score-cell-sub">Avg functional score</div><div class="score-cell-num" style="color:${sc(p.baseline)}">${p.baseline.toFixed(1)}</div><div class="score-cell-denom">/10</div><div class="score-cell-bar"><div class="score-cell-fill" style="width:${bP}%;background:${sc(p.baseline)}"></div></div><div style="font-size:10px;color:${vsBC};font-weight:bold;margin-top:4px">${vsB}</div></div>
+    </div>`;
+    let divB='';
+    if(p.showDiv){const cls=p.divDir==='under'?'alert-flag orange':'alert-flag yellow';const ic=p.divDir==='under'?'#cc7700':'#cc9900';divB=`<div class="${cls}"><svg width="14" height="14" viewBox="0 0 14 14" style="flex-shrink:0;margin-top:1px"><circle cx="7" cy="7" r="6" fill="${ic}"/><text x="7" y="10.5" text-anchor="middle" fill="white" font-size="9" font-weight="bold">!</text></svg><div><strong>${p.divDir==='under'?'Underreporting':'Overreporting'} detected</strong> — ${p.divNote}</div></div>`;}
+    const tB=p.trend.map((t,j)=>{const fH=Math.round((t.f/10)*80),sH=Math.round((t.s/10)*80);return`<div class="tbar-col"><div style="display:flex;align-items:flex-end;gap:2px;height:80px"><div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:80px;flex:1"><div style="font-size:9px;color:#334;font-weight:bold;margin-bottom:1px">${t.f.toFixed(1)}</div><div style="width:100%;height:${fH}px;background:${sc(t.f)};border-radius:2px 2px 0 0;opacity:${j===6?1:0.7}"></div></div><div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:80px;flex:1"><div style="font-size:9px;color:#778;margin-bottom:1px">${t.s}</div><div style="width:100%;height:${sH}px;background:#b0c4d8;border-radius:2px 2px 0 0;opacity:${j===6?1:0.6}"></div></div></div><div class="tbar-day">${days[j]}</div></div>`;}).join('');
+    const dR=p.domains.map(d=>`<div class="domain-row"><div class="domain-icon" style="background:${d.color}">${d.label.charAt(0)}</div><div style="flex:1"><div class="domain-label">${d.label}</div><div class="domain-quote">${d.quote}</div><div class="domain-adj ${d.type==='pos'?'pos':d.type==='neg'?'neg':'neutral'}">${d.adj}</div></div></div>`).join('');
+    const eR=p.escalations.map(e=>`<div class="tl-item"><div class="tl-date">${e.date}</div><div class="tl-dot" style="background:${e.color}"></div><div><div style="font-size:12px;color:#1a1a1a">${e.text}</div><div style="font-size:11px;color:#556;margin-top:1px">${e.sub}</div></div></div>`).join('');
+    mc.innerHTML=`
+      <div class="sec-bar"><span style="display:flex;align-items:center;gap:8px"><span class="product-tag">AuriCare</span> PainScore — AI verified</span><span class="sec-bar-sub">Device: ${p.device} | ${p.sync}</span></div>
+      ${trio}${divB}
+      <div class="ai-summary-box"><div class="ai-label">AuriCare AI clinical summary</div>${p.aiSummary}</div>
+      <div class="two">
+        <div>
+          <div class="card"><div class="ch">7-day trend <span style="display:flex;align-items:center;gap:6px">${mBadge(p.medState)}<span class="badge b-purple">${p.painType}</span></span></div><div class="cb">
+            <div style="display:flex;align-items:flex-end;gap:6px;height:90px;padding:0 4px">${tB}</div>
+            <div style="display:flex;gap:16px;padding:6px 4px 0;font-size:11px;color:#445">
+              <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;background:${sc(p.functional)};border-radius:2px"></div>Functional</div>
+              <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;background:#b0c4d8;border-radius:2px"></div>Self-reported</div>
+            </div>
+          </div></div>
+          <div class="card"><div class="ch">3-month score trend</div><div class="cb">
+            <div style="display:flex;gap:14px;margin-bottom:8px;font-size:11px;color:#445">
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:18px;height:2px;background:#185FA5;display:inline-block"></span>Functional</span>
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:18px;height:2px;background:#888780;display:inline-block;opacity:.7"></span>Self-reported</span>
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:18px;height:2px;background:#BA7517;display:inline-block"></span>Baseline</span>
+            </div>
+            <div style="position:relative;width:100%;height:180px"><canvas id="mChart"></canvas></div>
+          </div></div>
+        </div>
+        <div>
+          <div class="card"><div class="ch">Patient details</div><div class="cb">
+            <div class="fr"><div class="fl">Diagnosis</div><div class="fv">${p.dx}</div></div>
+            <div class="fr"><div class="fl">Attending</div><div class="fv">${p.physician}</div></div>
+            <div class="fr"><div class="fl">AuriCare device</div><div class="fv" style="font-family:'Courier New',monospace;font-size:11px">${p.device}</div></div>
+            <div class="fr"><div class="fl">Last visit</div><div class="fv">${p.vitals.lastVisit}</div></div>
+          </div></div>
+          <div class="card"><div class="ch">Escalation log</div><div class="cb">${eR}</div></div>
+          <div class="card"><div class="ch">Score domain breakdown</div><div class="cb">
+            <button class="expand-btn" onclick="toggleD()"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="${showD?'M2 8l4-4 4 4':'M2 4l4 4 4-4'}" stroke="#003366" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>${showD?'Hide':'See'} functional score domain breakdown</button>
+            ${showD?`<div style="margin-top:6px">${dR}</div>`:''}
+          </div></div>
+        </div>
+      </div>`;
+    setTimeout(()=>buildChart(p),50);
+
+  } else if(curTab==='painmap'){
+    mc.innerHTML=`
+      <div class="sec-bar"><span style="display:flex;align-items:center;gap:8px"><span class="product-tag">AuriCare</span> Pain map 3D — ${p.name.split(',')[0]}</span><span class="sec-bar-sub">${p.sync}</span></div>
+      <div class="two">
+        <div>
+          <div class="card"><div class="ch">3D pain distribution <span class="badge b-blue">Drag to rotate</span></div><div class="cb" style="padding:8px">
+            <div class="hint-box"><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#003366" stroke-width="1.2"/><text x="7" y="10.5" text-anchor="middle" fill="#003366" font-size="8" font-weight="bold">i</text></svg>Click and drag to rotate. Pain zones map directly onto the body. Auto-rotates when idle.</div>
+            <div id="three-container" style="width:100%;height:480px;background:#1a1e2a;border-radius:4px;overflow:hidden;cursor:grab"></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+              <div style="font-size:10px;color:#556;font-weight:bold">Intensity:</div>
+              <div class="legend-bar"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;width:180px;font-size:10px;color:#778;margin-top:2px;margin-left:70px"><span>None</span><span>Mild</span><span>Moderate</span><span>Severe</span></div>
+          </div></div>
+        </div>
+        <div>
+          <div class="card"><div class="ch">Active pain zones</div><div class="cb">
+            ${p.painMeshes.map(z=>{
+              const iv=z.intensity;let r,g,b;
+              if(iv<0.3){r=255;g=200;b=80;}else if(iv<0.55){r=255;g=120;b=20;}else if(iv<0.75){r=230;g=50;b=10;}else{r=180;g=0;b=0;}
+              const sT=iv<0.2?'1–2':iv<0.4?'3–4':iv<0.6?'5–6':iv<0.8?'7–8':'9–10';
+              const sC=iv<0.4?'#cc8800':iv<0.7?'#cc4400':'#aa0000';
+              return`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:.5px solid #e8eef4"><div style="width:12px;height:12px;border-radius:50%;background:rgba(${r},${g},${b},0.9);flex-shrink:0"></div><div style="flex:1"><div style="font-size:12px;color:#1a1a1a">${meshLabel(z.mesh)}</div><div style="font-size:10px;color:#778">${z.type}</div></div><div style="font-size:12px;font-weight:bold;font-family:'Courier New',monospace;color:${sC}">${sT}</div></div>`;
+            }).join('')}
+          </div></div>
+          <div class="card"><div class="ch">Pain character breakdown</div><div class="cb">
+            ${p.chars.map(c=>`<div style="display:flex;align-items:center;gap:6px;padding:3px 0"><div style="width:10px;height:10px;border-radius:2px;background:${c.color};flex-shrink:0"></div><div style="flex:1;font-size:11px">${c.label}</div><div style="font-size:11px;font-weight:bold;font-family:'Courier New',monospace">${c.pct}%</div></div><div style="height:6px;background:#e8eef4;border-radius:2px;overflow:hidden;margin-bottom:4px"><div style="width:${c.pct}%;height:100%;background:${c.color};border-radius:2px"></div></div>`).join('')}
+          </div></div>
+          <div class="card"><div class="ch">AI clinical summary</div><div class="cb"><div style="font-size:12px;color:#1a1a1a;line-height:1.5">${p.aiSummary}</div></div></div>
+        </div>
+      </div>`;
+    setTimeout(()=>buildThree(),80);
+
+  } else if(curTab==='sessions'){
+    const sR=p.sessions.map(s=>{
+      const sc2=s.f<=3?"#226622":s.f<=6?"#886600":"#cc2200";
+      const ms2=s.ms==="on"?'<span class="med-pill med-on" style="font-size:10px;padding:1px 7px">ON</span>':s.ms==="off"?'<span class="med-pill med-off" style="font-size:10px;padding:1px 7px">OFF</span>':'<span class="med-pill med-wearing" style="font-size:10px;padding:1px 7px">W-OFF</span>';
+      const tags=s.tags.map(t=>{const tc=tagColor(t);return`<span style="background:${tc.bg};color:${tc.color};border:1px solid ${tc.border};font-size:10px;padding:1px 6px;border-radius:10px;font-weight:bold;margin-right:3px">${t}</span>`;}).join('');
+      return`<div class="session-row">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+          <div style="font-size:10px;color:#778;font-family:'Courier New',monospace;min-width:120px">${s.time}</div>
+          ${ms2}
+          <span style="font-size:10px;color:#556;background:#f0f4f8;border:1px solid #c8d4e0;padding:1px 6px;border-radius:2px">${s.trigger==='Patient'?'Patient-triggered':'Routine'}</span>
+          <div style="margin-left:auto;display:flex;align-items:baseline;gap:3px">
+            <span style="font-size:11px;color:#778">Functional</span>
+            <span style="font-size:16px;font-weight:bold;font-family:'Courier New',monospace;color:${sc2}">${s.f.toFixed(1)}</span>
+            <span style="font-size:10px;color:#aaa">/10</span>
+            <span style="font-size:10px;color:#aaa;margin-left:6px">Self-rep: ${s.s}</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#1a1a1a;margin-bottom:4px">${s.summary}</div>
+        <div>${tags}</div>
+      </div>`;
+    }).join('');
+    mc.innerHTML=`
+      <div class="sec-bar"><span style="display:flex;align-items:center;gap:8px"><span class="product-tag">AuriCare</span> Session history — ${p.name.split(',')[0]}</span><span class="sec-bar-sub">${p.sessions.length} sessions shown</span></div>
+      <div class="card"><div class="ch">Recent AuriCare voice sessions <span class="badge b-blue">Last 7 sessions</span></div><div class="cb">${sR}</div></div>`;
+
+  } else if(curTab==='motor'){
+    const avgOn=(p.motorDiary.reduce((a,d)=>a+d.on,0)/p.motorDiary.length).toFixed(1);
+    const totF=p.motorDiary.reduce((a,d)=>a+d.freeze,0);
+    const totFl=p.motorDiary.reduce((a,d)=>a+d.falls,0);
+    const mR=p.motorDiary.map(d=>{
+      const op=Math.round((d.on/16)*100),fp=Math.round((d.off/16)*100);
+      return`<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:.5px solid #e8eef4">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap">
+          <div style="font-size:11px;font-weight:bold;color:#1a3a5a;min-width:44px;font-family:'Courier New',monospace">${d.date}</div>
+          <span style="font-size:11px;color:#226622;font-weight:bold">${d.on}h on</span>
+          <span style="font-size:11px;color:#cc2200;font-weight:bold">${d.off}h off</span>
+          <span style="font-size:11px;color:#886600">${d.wear}% wear-off window</span>
+          ${d.freeze>0?`<span style="background:#fff3cc;color:#885500;border:1px solid #ffcc44;font-size:10px;padding:1px 6px;border-radius:2px;font-weight:bold">${d.freeze} freeze${d.freeze>1?'s':''}</span>`:''}
+          ${d.falls>0?`<span style="background:#ffdddd;color:#aa2200;border:1px solid #ffaaaa;font-size:10px;padding:1px 6px;border-radius:2px;font-weight:bold">${d.falls} fall${d.falls>1?'s':''}</span>`:''}
+          ${d.dys>0?`<span style="background:#eeeeff;color:#442299;border:1px solid #aaaaee;font-size:10px;padding:1px 6px;border-radius:2px;font-weight:bold">${d.dys}h dyskinesia</span>`:''}
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px">
+          <div style="font-size:9px;color:#778;width:44px">On-state</div>
+          <div class="motor-bar-wrap"><div class="motor-bar" style="width:${op}%;background:#226622"></div></div>
+          <div style="font-size:10px;color:#226622;font-weight:bold;min-width:24px">${d.on}h</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px">
+          <div style="font-size:9px;color:#778;width:44px">Off-state</div>
+          <div class="motor-bar-wrap"><div class="motor-bar" style="width:${fp}%;background:#cc2200"></div></div>
+          <div style="font-size:10px;color:#cc2200;font-weight:bold;min-width:24px">${d.off}h</div>
+        </div>
+        <div style="font-size:11px;color:#556;font-style:italic">${d.note}</div>
+      </div>`;
+    }).join('');
+    mc.innerHTML=`
+      <div class="sec-bar"><span style="display:flex;align-items:center;gap:8px"><span class="product-tag">AuriCare</span> Motor diary — ${p.name.split(',')[0]}</span><span class="sec-bar-sub">Last 7 days</span></div>
+      <div class="three-col" style="margin-bottom:8px">
+        <div class="vital-box"><div class="vital-lbl">Avg on-state / day</div><div class="vital-val" style="color:#226622">${avgOn}h</div></div>
+        <div class="vital-box"><div class="vital-lbl">Freeze episodes (7d)</div><div class="vital-val" style="color:${totF>2?'#cc2200':'#886600'}">${totF}</div></div>
+        <div class="vital-box"><div class="vital-lbl">Falls (7d)</div><div class="vital-val" style="color:${totFl>0?'#cc2200':'#226622'}">${totFl}</div></div>
+      </div>
+      <div class="card"><div class="ch">Daily motor log</div><div class="cb">${mR}</div></div>`;
+
+  } else if(curTab==='medications'){
+    mc.innerHTML=`
+      <div class="sec-bar"><span>Medications — ${p.name}</span><span class="sec-bar-sub">Last updated: ${p.vitals.lastVisit}</span></div>
+      <div class="card"><div class="ch">Current medications <span class="badge b-green">${p.meds.length} active</span></div><div class="cb">
+        ${p.meds.map(m=>`<div class="fr" style="align-items:center;gap:8px"><div style="flex:1"><div style="font-size:12px;font-weight:bold">${m.name}</div><div style="font-size:10px;color:#778">${m.note}</div></div><div style="font-size:11px;color:#446;min-width:80px;text-align:center">${m.dose}</div><span style="background:#ddf0dd;color:#226622;border:1px solid #88cc88;font-size:10px;padding:1px 7px;border-radius:2px;font-weight:bold">Active</span></div>`).join('')}
+      </div></div>`;
+
+  } else if(curTab==='notes'){
+    mc.innerHTML=`
+      <div class="sec-bar"><span>Visit notes — ${p.name}</span><span class="sec-bar-sub">${p.notes.length} notes on file</span></div>
+      <div class="card"><div class="ch">Clinical notes</div><div class="cb">
+        ${p.notes.map(n=>`<div style="padding:8px 0;border-bottom:.5px solid #e8eef4"><div style="font-size:10px;color:#778;font-family:'Courier New',monospace">${n.date}</div><div style="font-size:10px;color:#003366;font-weight:bold;margin:2px 0">${n.author} — Movement Disorders Neurology</div><div style="font-size:12px;color:#1a1a1a;line-height:1.6">${n.text}</div></div>`).join('')}
+      </div></div>`;
+
+  } else if(curTab==='vitals'){
+    const v=p.vitals;
+    mc.innerHTML=`
+      <div class="sec-bar"><span>Vitals — ${p.name}</span><span class="sec-bar-sub">Last visit: ${v.lastVisit}</span></div>
+      <div class="card"><div class="ch">Latest vitals</div><div class="cb">
+        <div class="three-col">
+          <div class="vital-box"><div class="vital-lbl">Blood pressure</div><div class="vital-val" style="font-size:16px">${v.bp}</div><div class="vital-unit">mmHg</div></div>
+          <div class="vital-box"><div class="vital-lbl">Heart rate</div><div class="vital-val">${v.hr}</div><div class="vital-unit">bpm</div></div>
+          <div class="vital-box"><div class="vital-lbl">Weight</div><div class="vital-val" style="font-size:16px">${v.weight}</div></div>
+          <div class="vital-box" style="border-top:3px solid #003366"><div class="vital-lbl">UPDRS motor score</div><div class="vital-val" style="color:${parseInt(v.updrs)>40?'#cc2200':parseInt(v.updrs)>25?'#886600':'#226622'}">${v.updrs}</div><div class="vital-unit">/108</div></div>
+          <div class="vital-box" style="border-top:3px solid #185FA5"><div class="vital-lbl">Functional PainScore</div><div class="vital-val" style="color:${sc(p.functional)}">${p.functional.toFixed(1)}</div><div class="vital-unit">/10</div></div>
+          <div class="vital-box"><div class="vital-lbl">Temperature</div><div class="vital-val" style="font-size:15px">${v.temp}</div></div>
+        </div>
+      </div></div>
+      <div class="card"><div class="ch">Disease profile</div><div class="cb">
+        <div class="fr"><div class="fl">Duration</div><div class="fv">${p.dx.split('—')[1].trim()}</div></div>
+        <div class="fr"><div class="fl">UPDRS score</div><div class="fv ${parseInt(v.updrs)>40?'red':parseInt(v.updrs)>25?'warn':'green'}">${v.updrs}/108</div></div>
+        <div class="fr"><div class="fl">Medication state</div><div class="fv">${p.medState.charAt(0).toUpperCase()+p.medState.slice(1)}</div></div>
+        <div class="fr"><div class="fl">3-month baseline</div><div class="fv">${p.baseline.toFixed(1)}/10</div></div>
+        <div class="fr"><div class="fl">Today functional</div><div class="fv ${p.functional>=7?'red':p.functional>=5?'warn':'green'}">${p.functional.toFixed(1)}/10</div></div>
+      </div></div>`;
+
+  } else if(curTab==='summary'){
+    mc.innerHTML=`
+      <div class="sec-bar"><span>Summary — ${p.name}</span><span class="sec-bar-sub">AuriCare + Epic</span></div>
+      <div class="two">
+        <div>
+          <div class="card"><div class="ch">Problem list</div><div class="cb">
+            <div class="fr"><div class="fl">Primary diagnosis</div><div class="fv">${p.dx}</div></div>
+            <div class="fr"><div class="fl">Pain type</div><div class="fv">${p.painType}</div></div>
+            <div class="fr"><div class="fl">Status</div><div class="fv ${p.functional>=7?'red':p.functional>=5?'warn':'green'}">${p.flagTxt}</div></div>
+          </div></div>
+          <div class="card"><div class="ch">Care team</div><div class="cb">
+            <div class="fr"><div class="fl">Neurologist</div><div class="fv">${p.physician}</div></div>
+            <div class="fr"><div class="fl">AuriCare device</div><div class="fv" style="font-family:'Courier New',monospace;font-size:11px">${p.device}</div></div>
+            <div class="fr"><div class="fl">Last synced</div><div class="fv">${p.sync.replace('AuriCare synced: ','')}</div></div>
+          </div></div>
+        </div>
+        <div>
+          <div class="card"><div class="ch">AI clinical summary</div><div class="cb"><div class="ai-summary-box" style="margin-bottom:0"><div class="ai-label">Today's assessment</div>${p.aiSummary}</div></div></div>
+          <div class="card"><div class="ch">Active medications</div><div class="cb">${p.meds.map(m=>`<div style="padding:3px 0;border-bottom:.5px solid #e8eef4;font-size:12px"><strong>${m.name.split(' ').slice(0,2).join(' ')}</strong> — ${m.dose}</div>`).join('')}</div></div>
+        </div>
+      </div>`;
+  }
+}
+
+function updateModeBar(){
+  const p=D[cur];
+  const bar=document.getElementById('mode-bar'),dot=document.getElementById('mode-dot'),txt=document.getElementById('mode-text'),btn=document.getElementById('tele-btn'),ok=document.getElementById('sent-ok');
+  if(sentMap[cur]){ok.style.display='flex';btn.style.display='none';}else{ok.style.display='none';btn.style.display='flex';}
+  if(p.mode==='acute'){bar.className='mode-bar acute';dot.style.background='#cc2200';txt.innerHTML=`<strong style="color:#cc2200">Acute escalation detected</strong> — patient triggered AuriCare at ${p.sync.split('synced: ')[1]}. Functional PainScore ${p.functional.toFixed(1)}. Wearing-off confirmed.`;btn.className='tele-btn';}
+  else if(p.mode==='underreport'){bar.className='mode-bar underreport';dot.style.background='#cc7700';txt.innerHTML=`<strong style="color:#884400">Underreporting detected</strong> — self-reported ${p.self}.0, functional ${p.functional.toFixed(1)}. Patient bed-bound, off-state. Urgent review required.`;btn.className='tele-btn';}
+  else if(p.mode==='diverge'){bar.className='mode-bar diverge';dot.style.background='#cc9900';txt.innerHTML=`<strong style="color:#7a6400">High divergence flagged</strong> — self-reported ${p.self}.0 vs functional ${p.functional.toFixed(1)}. Psychosocial screening recommended.`;btn.className='tele-btn disabled';}
+  else{bar.className='mode-bar stable';dot.style.background='#226622';txt.innerHTML=`<strong style="color:#226622">Routine monitoring</strong> — functional PainScore ${p.functional.toFixed(1)}. Full on-state. No escalation.`;btn.className='tele-btn disabled';}
+}
+
+function loadPt(i){
+  cur=i;
+  document.querySelectorAll('.pp').forEach((b,j)=>b.classList.toggle('active',j===i));
+  const p=D[i];
+  document.getElementById('pt-name').textContent=p.name;
+  document.getElementById('pt-demo').textContent=p.demo;
+  const fl=document.getElementById('pt-flag');fl.textContent=p.flagTxt;fl.style.background=p.flagBg;
+  document.getElementById('sync-lbl').textContent=p.sync;
+  if(curTab!=='painmap')cleanThree();
+  else{applyPain();}
+  updateModeBar();
+  renderContent();
+}
+
+updateModeBar();
+renderContent();
+</script>
+</body>
+</html>
